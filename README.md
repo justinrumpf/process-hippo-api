@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo-full-long.png" alt="ProcessHippo" width="480">
+</p>
+
 # ProcessHippo API Tutorial
 
 A hands-on guide and runnable code samples for integrating with the [ProcessHippo](https://processhippo.com) API — create orders, move them through stations, attach files, and react to webhook events in real time.
