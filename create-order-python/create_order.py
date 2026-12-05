@@ -1,8 +1,10 @@
-"""Python example: create an order with a custom field and a linked attachment.
+"""ProcessHippo API docs: https://processhippo.com/developers
+
+Create an order with a custom field and a linked attachment.
 
 Usage:
-    pip install requests
-    PROCESSHIPPO_API_KEY=phk_xxx python create-order.py
+    pip install -r requirements.txt
+    PROCESSHIPPO_API_KEY=phk_xxx python create_order.py
 """
 
 import os

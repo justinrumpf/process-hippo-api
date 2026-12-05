@@ -1,0 +1,13 @@
+{
+  "name": "processhippo-verify-webhook-signature-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Verify ProcessHippo webhook signatures in Node.js",
+  "main": "webhook-server.js",
+  "scripts": {
+    "start": "node webhook-server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

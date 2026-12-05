@@ -1,0 +1,9 @@
+{
+  "customerName": "{{Customer Name}}",
+  "description": "{{Order Description}}",
+  "externalOrderId": "{{Record ID}}",
+  "urgent": false,
+  "customFields": {
+    "vehicle_vin_ab12c": "{{VIN}}"
+  }
+}

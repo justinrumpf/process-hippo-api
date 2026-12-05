@@ -1,3 +1,5 @@
+// ProcessHippo API docs: https://processhippo.com/developers
+//
 // Reusable HMAC-SHA256 verification for ProcessHippo webhooks.
 //
 // ProcessHippo signs the raw request body and sends the hex digest in the

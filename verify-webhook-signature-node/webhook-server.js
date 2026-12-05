@@ -1,14 +1,13 @@
+// ProcessHippo API docs: https://processhippo.com/developers
+//
 // Example Express server that receives and verifies ProcessHippo webhooks.
 //
 // Usage:
 //   npm install
 //   WEBHOOK_SECRET=whsec_xxx node webhook-server.js
-//
-// Then point a tunnel (e.g. `ngrok http 3000`) at this server and register
-// the public URL + path under Settings -> Integrations in ProcessHippo.
 
 const express = require("express");
-const { isValidSignature } = require("./verify-webhook-signature");
+const { isValidSignature } = require("./verify-signature");
 
 const PORT = process.env.PORT || 3000;
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET;

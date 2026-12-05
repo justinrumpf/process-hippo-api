@@ -1,0 +1,14 @@
+{
+  "name": "processhippo-twilio-sms-order-ready-for-pickup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Text customers via Twilio when their ProcessHippo order is ready for pickup",
+  "main": "webhook-server.js",
+  "scripts": {
+    "start": "node webhook-server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "twilio": "^5.0.0"
+  }
+}

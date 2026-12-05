@@ -1,0 +1,77 @@
+{
+  "info": {
+    "name": "ProcessHippo API",
+    "description": "Order and production tracking API for ProcessHippo. See https://processhippo.com/developers for full docs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{processhippo_api_key}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://processhippo.com/api/v1" },
+    { "key": "processhippo_api_key", "value": "phk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
+    { "key": "order_id", "value": "6f1e2c3a-0000-0000-0000-000000000000" }
+  ],
+  "item": [
+    {
+      "name": "Create Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{base_url}}/orders", "host": ["{{base_url}}"], "path": ["orders"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerName\": \"Grace Kim\",\n  \"description\": \"Oil change + tire rotation\",\n  \"urgent\": true,\n  \"customFields\": {\n    \"vehicle_vin_ab12c\": \"1HGCM82633A004352\"\n  },\n  \"attachments\": [\n    {\n      \"kind\": \"link\",\n      \"url\": \"https://files.example.com/inspection-checklist.pdf\",\n      \"label\": \"Inspection Checklist\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Get Order Fields",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/order-fields", "host": ["{{base_url}}"], "path": ["order-fields"] }
+      }
+    },
+    {
+      "name": "Get Order",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["orders", "{{order_id}}"]
+        }
+      }
+    },
+    {
+      "name": "Move Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}/move",
+          "host": ["{{base_url}}"],
+          "path": ["orders", "{{order_id}}", "move"]
+        },
+        "body": { "mode": "raw", "raw": "{\n  \"stationName\": \"Ready\"\n}" }
+      }
+    },
+    {
+      "name": "Add Attachment",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}/attachments",
+          "host": ["{{base_url}}"],
+          "path": ["orders", "{{order_id}}", "attachments"]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"link\",\n  \"url\": \"https://files.example.com/proof.pdf\",\n  \"label\": \"Proof\"\n}"
+        }
+      }
+    }
+  ]
+}

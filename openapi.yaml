@@ -1,0 +1,357 @@
+openapi: 3.0.3
+info:
+  title: ProcessHippo API
+  description: >
+    Order and production tracking API for ProcessHippo. Create orders, move them
+    between stations, attach files, and subscribe to webhooks for order lifecycle
+    events. See https://processhippo.com/developers for the full narrative docs.
+  version: "1.0"
+  contact:
+    name: ProcessHippo
+    url: https://processhippo.com/developers
+externalDocs:
+  description: ProcessHippo developer docs
+  url: https://processhippo.com/developers
+servers:
+  - url: https://processhippo.com/api/v1
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Orders
+  - name: Order Fields
+
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [Orders]
+      summary: Create an order
+      description: Creates a new order, by default in the intake station. Counts against the account's monthly order limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateOrderResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          $ref: "#/components/responses/PlanLimitReached"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [Orders]
+      summary: Get an order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /orders/{id}/move:
+    post:
+      operationId: moveOrder
+      tags: [Orders]
+      summary: Move an order to a different station
+      description: Advances an order to a different station. Fires an `order.moved` webhook.
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveOrderRequest"
+      responses:
+        "200":
+          description: Order moved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /orders/{id}/attachments:
+    post:
+      operationId: addAttachment
+      tags: [Orders]
+      summary: Add an attachment to an order
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Attachment"
+      responses:
+        "200":
+          description: Attachment added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /order-fields:
+    get:
+      operationId: getOrderFields
+      tags: [Order Fields]
+      summary: List configured custom fields
+      description: Returns the shop's configured custom fields (Text, Weblink, Image, Attachment) and their IDs.
+      responses:
+        "200":
+          description: List of order fields
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderField"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: "API key (phk_...)"
+      description: API key created under Settings → Integrations, shown only once.
+
+  parameters:
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: The order's UUID (the `id` field returned from Create Order).
+
+  schemas:
+    CreateOrderRequest:
+      type: object
+      properties:
+        customerName:
+          type: string
+          example: Grace Kim
+        description:
+          type: string
+          example: Oil change + tire rotation
+        externalPo:
+          type: string
+        externalCustomerId:
+          type: string
+        externalOrderId:
+          type: string
+        customFields:
+          type: object
+          additionalProperties:
+            type: string
+          description: Keyed by field ID from GET /order-fields (Text/Weblink/Image types only).
+        promisedAt:
+          type: string
+          format: date-time
+        urgent:
+          type: boolean
+          default: false
+        stationId:
+          type: string
+        stationName:
+          type: string
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+
+    CreateOrderResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderNumber:
+          type: integer
+          example: 104
+        qrToken:
+          type: string
+          example: ORD-7F2KQ9
+        trackingUrl:
+          type: string
+          format: uri
+          example: https://your-shop.processhippo.com/track/9f3a7b1c...
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_number:
+          type: integer
+        customer_name:
+          type: string
+        status:
+          type: string
+          example: active
+        station_name:
+          type: string
+        attachments:
+          type: array
+          items:
+            type: object
+
+    MoveOrderRequest:
+      type: object
+      properties:
+        stationName:
+          type: string
+          example: Ready
+        stationId:
+          type: string
+          description: Use instead of stationName for an exact, case-sensitive match.
+
+    Attachment:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [link, file]
+        label:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: Required when kind is "link".
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/gif, image/webp, application/pdf]
+          description: Required when kind is "file".
+        filename:
+          type: string
+          description: Required when kind is "file".
+        dataBase64:
+          type: string
+          description: Base64-encoded file contents, up to 3MB. Required when kind is "file".
+
+    OrderField:
+      type: object
+      properties:
+        id:
+          type: string
+          example: vehicle_vin_ab12c
+        label:
+          type: string
+          example: Vehicle VIN
+        fieldType:
+          type: string
+          enum: [text, weblink, image, attachment]
+        builtin:
+          type: string
+          nullable: true
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: You've reached the Starter plan's limit of 200 new orders this month.
+
+    WebhookPayload:
+      type: object
+      description: The JSON body POSTed to your webhook URL. Not called directly - documented for reference.
+      properties:
+        event:
+          type: string
+          enum: [order.created, order.moved, order.held, order.released]
+        tenantId:
+          type: string
+          format: uuid
+        data:
+          type: object
+          properties:
+            orderId:
+              type: string
+              format: uuid
+            stationId:
+              type: string
+            source:
+              type: string
+              enum: [app, scan, import, api]
+        timestamp:
+          type: string
+          format: date-time
+
+  responses:
+    BadRequest:
+      description: Missing or invalid field in the request body
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Missing, invalid, or revoked API key
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PlanLimitReached:
+      description: Monthly order limit reached; upgrade to create more
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Order or station not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Order with that QR-source value already exists
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

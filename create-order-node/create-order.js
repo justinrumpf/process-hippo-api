@@ -1,4 +1,6 @@
-// Node.js example: create an order with a custom field and a linked attachment.
+// ProcessHippo API docs: https://processhippo.com/developers
+//
+// Create an order with a custom field and a linked attachment.
 //
 // Usage:
 //   npm install

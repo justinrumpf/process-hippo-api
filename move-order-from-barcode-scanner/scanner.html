@@ -1,0 +1,96 @@
+<!-- ProcessHippo API docs: https://processhippo.com/developers -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ProcessHippo Station Scanner</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+  .card { background: #1e293b; padding: 2rem; border-radius: 12px; width: 100%; max-width: 480px; }
+  h1 { font-size: 1.25rem; margin-top: 0; }
+  label { display: block; margin: 0.75rem 0 0.25rem; font-size: 0.85rem; color: #94a3b8; }
+  input { width: 100%; box-sizing: border-box; padding: 0.6rem; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+  #scanInput { font-size: 1.4rem; text-align: center; margin-top: 1rem; }
+  #status { margin-top: 1rem; min-height: 1.5rem; font-size: 0.95rem; }
+  .ok { color: #4ade80; }
+  .err { color: #f87171; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Scan a ticket to move it to this station</h1>
+
+    <label for="apiKey">API key</label>
+    <input id="apiKey" type="password" placeholder="phk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+
+    <label for="stationName">Move scanned orders to station</label>
+    <input id="stationName" type="text" placeholder="Inspecting">
+
+    <label for="scanInput">Scan here</label>
+    <input id="scanInput" autofocus placeholder="Waiting for scan...">
+
+    <div id="status"></div>
+  </div>
+
+  <script>
+    // Hardcode these two values for a dedicated kiosk so staff never need to type them:
+    // const FIXED_API_KEY = "phk_xxx";
+    // const FIXED_STATION_NAME = "Inspecting";
+    const BASE_URL = "https://processhippo.com/api/v1";
+
+    const scanInput = document.getElementById("scanInput");
+    const apiKeyInput = document.getElementById("apiKey");
+    const stationInput = document.getElementById("stationName");
+    const status = document.getElementById("status");
+
+    function refocus() {
+      scanInput.value = "";
+      scanInput.focus();
+    }
+
+    document.addEventListener("click", refocus);
+
+    scanInput.addEventListener("keydown", async (event) => {
+      if (event.key !== "Enter") return;
+
+      const orderId = scanInput.value.trim();
+      const apiKey = apiKeyInput.value.trim();
+      const stationName = stationInput.value.trim();
+
+      if (!orderId || !apiKey || !stationName) {
+        status.textContent = "Set the API key and station name first.";
+        status.className = "err";
+        refocus();
+        return;
+      }
+
+      status.textContent = `Moving ${orderId}...`;
+      status.className = "";
+
+      try {
+        const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(orderId)}/move`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ stationName }),
+        });
+
+        if (!res.ok) {
+          const body = await res.json();
+          throw new Error(body.error || `HTTP ${res.status}`);
+        }
+
+        status.textContent = `Moved to "${stationName}".`;
+        status.className = "ok";
+      } catch (err) {
+        status.textContent = `Failed: ${err.message}`;
+        status.className = "err";
+      }
+
+      refocus();
+    });
+  </script>
+</body>
+</html>

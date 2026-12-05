@@ -1,0 +1,10 @@
+{
+  "name": "processhippo-create-order-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Create a ProcessHippo order in Node.js",
+  "main": "create-order.js",
+  "scripts": {
+    "start": "node create-order.js"
+  }
+}

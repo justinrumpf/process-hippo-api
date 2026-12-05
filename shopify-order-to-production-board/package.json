@@ -1,0 +1,13 @@
+{
+  "name": "processhippo-shopify-order-to-production-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Create a ProcessHippo order whenever a Shopify order comes in",
+  "main": "webhook-server.js",
+  "scripts": {
+    "start": "node webhook-server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
