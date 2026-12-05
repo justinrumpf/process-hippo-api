@@ -1,0 +1,14 @@
+{
+  "name": "processhippo-api-examples",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runnable examples for the ProcessHippo API tutorial",
+  "main": "create-order.js",
+  "scripts": {
+    "create-order": "node create-order.js",
+    "webhook-server": "node webhook-server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
