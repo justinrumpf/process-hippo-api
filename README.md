@@ -27,7 +27,7 @@ A hands-on guide and runnable code samples for integrating with the [ProcessHipp
 ## 1. Prerequisites
 
 - A ProcessHippo account (the API is available on every plan, including Free)
-- `curl`, Node.js (18+), or Python (3.8+) depending on which examples you want to run
+- Any HTTP client works — this tutorial includes inline examples in cURL, JavaScript (Node.js), Python, Ruby, PHP, Go, Java, and C#, with fully runnable scripts for cURL/Node/Python in [`examples/`](examples)
 - Your shop's subdomain, e.g. `https://your-shop.processhippo.com`
 
 ## 2. Authentication
@@ -82,6 +82,8 @@ Give the `trackingUrl` to your customer, or print the `qrToken` on a job ticket.
 
 ## 4. API reference
 
+> **About the language tabs below:** GitHub's markdown renderer doesn't run JavaScript, so it can't do real clickable tabs that swap content. The `<details>` blocks below are the closest thing that actually works in a plain README — click a language to expand it. (If you want true tabbed UI, see [the note at the end of this section](#want-real-tabs-instead-of-this).)
+
 ### Create Order
 
 `POST /api/v1/orders`
@@ -99,6 +101,255 @@ Creates a new order, by default in the intake station. Counts against your plan'
 | `stationId` / `stationName` | string | optional starting station (defaults to intake) |
 | `attachments` | array | see [Attachments](#6-attachments) |
 
+Response (`201 Created`):
+
+```json
+{
+  "id": "6f1e2c3a-...",
+  "orderNumber": 104,
+  "qrToken": "ORD-7F2KQ9",
+  "trackingUrl": "https://your-shop.processhippo.com/track/9f3a7b1c..."
+}
+```
+
+<details>
+<summary><strong>cURL</strong></summary>
+
+```bash
+curl -X POST https://processhippo.com/api/v1/orders \
+  -H "Authorization: Bearer $PROCESSHIPPO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customerName": "Grace Kim",
+    "description": "Oil change + tire rotation",
+    "urgent": true,
+    "customFields": { "vehicle_vin_ab12c": "1HGCM82633A004352" },
+    "attachments": [
+      { "kind": "link", "url": "https://files.example.com/inspection-checklist.pdf", "label": "Inspection Checklist" }
+    ]
+  }'
+```
+
+</details>
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+const res = await fetch("https://processhippo.com/api/v1/orders", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.PROCESSHIPPO_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    customerName: "Grace Kim",
+    description: "Oil change + tire rotation",
+    urgent: true,
+    customFields: { vehicle_vin_ab12c: "1HGCM82633A004352" },
+    attachments: [
+      { kind: "link", url: "https://files.example.com/inspection-checklist.pdf", label: "Inspection Checklist" },
+    ],
+  }),
+});
+
+const order = await res.json();
+```
+
+Full runnable version: [`examples/create-order.js`](examples/create-order.js)
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+import os
+import requests
+
+response = requests.post(
+    "https://processhippo.com/api/v1/orders",
+    headers={
+        "Authorization": f"Bearer {os.environ['PROCESSHIPPO_API_KEY']}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "customerName": "Grace Kim",
+        "description": "Oil change + tire rotation",
+        "urgent": True,
+        "customFields": {"vehicle_vin_ab12c": "1HGCM82633A004352"},
+        "attachments": [
+            {"kind": "link", "url": "https://files.example.com/inspection-checklist.pdf", "label": "Inspection Checklist"}
+        ],
+    },
+)
+
+order = response.json()
+```
+
+Full runnable version: [`examples/create-order.py`](examples/create-order.py)
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+require "net/http"
+require "uri"
+require "json"
+
+uri = URI("https://processhippo.com/api/v1/orders")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer #{ENV.fetch('PROCESSHIPPO_API_KEY')}"
+request["Content-Type"] = "application/json"
+request.body = {
+  customerName: "Grace Kim",
+  description: "Oil change + tire rotation",
+  urgent: true,
+  customFields: { vehicle_vin_ab12c: "1HGCM82633A004352" },
+  attachments: [
+    { kind: "link", url: "https://files.example.com/inspection-checklist.pdf", label: "Inspection Checklist" }
+  ]
+}.to_json
+
+response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+order = JSON.parse(response.body)
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+<?php
+$apiKey = getenv('PROCESSHIPPO_API_KEY');
+
+$payload = [
+    'customerName' => 'Grace Kim',
+    'description' => 'Oil change + tire rotation',
+    'urgent' => true,
+    'customFields' => ['vehicle_vin_ab12c' => '1HGCM82633A004352'],
+    'attachments' => [
+        ['kind' => 'link', 'url' => 'https://files.example.com/inspection-checklist.pdf', 'label' => 'Inspection Checklist'],
+    ],
+];
+
+$ch = curl_init('https://processhippo.com/api/v1/orders');
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer {$apiKey}", 'Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode($payload),
+]);
+
+$order = json_decode(curl_exec($ch), true);
+curl_close($ch);
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+)
+
+func main() {
+	payload, _ := json.Marshal(map[string]interface{}{
+		"customerName": "Grace Kim",
+		"description":  "Oil change + tire rotation",
+		"urgent":       true,
+		"customFields": map[string]string{"vehicle_vin_ab12c": "1HGCM82633A004352"},
+		"attachments": []map[string]string{
+			{"kind": "link", "url": "https://files.example.com/inspection-checklist.pdf", "label": "Inspection Checklist"},
+		},
+	})
+
+	req, _ := http.NewRequest("POST", "https://processhippo.com/api/v1/orders", bytes.NewReader(payload))
+	req.Header.Set("Authorization", "Bearer "+os.Getenv("PROCESSHIPPO_API_KEY"))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+import java.net.URI;
+import java.net.http.*;
+
+HttpClient client = HttpClient.newHttpClient();
+
+String json = """
+    {
+      "customerName": "Grace Kim",
+      "description": "Oil change + tire rotation",
+      "urgent": true,
+      "customFields": { "vehicle_vin_ab12c": "1HGCM82633A004352" },
+      "attachments": [
+        { "kind": "link", "url": "https://files.example.com/inspection-checklist.pdf", "label": "Inspection Checklist" }
+      ]
+    }
+    """;
+
+HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create("https://processhippo.com/api/v1/orders"))
+        .header("Authorization", "Bearer " + System.getenv("PROCESSHIPPO_API_KEY"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(json))
+        .build();
+
+HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+var payload = new {
+    customerName = "Grace Kim",
+    description = "Oil change + tire rotation",
+    urgent = true,
+    customFields = new { vehicle_vin_ab12c = "1HGCM82633A004352" },
+    attachments = new[] {
+        new { kind = "link", url = "https://files.example.com/inspection-checklist.pdf", label = "Inspection Checklist" }
+    }
+};
+
+using var client = new HttpClient();
+client.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable("PROCESSHIPPO_API_KEY"));
+
+var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+var response = await client.PostAsync("https://processhippo.com/api/v1/orders", content);
+var order = await response.Content.ReadAsStringAsync();
+```
+
+</details>
+
 ### Get Order Fields
 
 `GET /api/v1/order-fields`
@@ -110,6 +361,104 @@ Returns your shop's configured custom fields (Text, Weblink, Image, Attachment) 
   { "id": "vehicle_vin_ab12c", "label": "Vehicle VIN", "fieldType": "text", "builtin": null }
 ]
 ```
+
+<details>
+<summary><strong>cURL</strong></summary>
+
+```bash
+curl https://processhippo.com/api/v1/order-fields \
+  -H "Authorization: Bearer $PROCESSHIPPO_API_KEY"
+```
+
+</details>
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+const res = await fetch("https://processhippo.com/api/v1/order-fields", {
+  headers: { Authorization: `Bearer ${process.env.PROCESSHIPPO_API_KEY}` },
+});
+const fields = await res.json();
+```
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+fields = requests.get(
+    "https://processhippo.com/api/v1/order-fields",
+    headers={"Authorization": f"Bearer {os.environ['PROCESSHIPPO_API_KEY']}"},
+).json()
+```
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+uri = URI("https://processhippo.com/api/v1/order-fields")
+request = Net::HTTP::Get.new(uri)
+request["Authorization"] = "Bearer #{ENV['PROCESSHIPPO_API_KEY']}"
+response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+fields = JSON.parse(response.body)
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+$ch = curl_init('https://processhippo.com/api/v1/order-fields');
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer {$apiKey}"],
+]);
+$fields = json_decode(curl_exec($ch), true);
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+req, _ := http.NewRequest("GET", "https://processhippo.com/api/v1/order-fields", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("PROCESSHIPPO_API_KEY"))
+resp, _ := http.DefaultClient.Do(req)
+defer resp.Body.Close()
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create("https://processhippo.com/api/v1/order-fields"))
+        .header("Authorization", "Bearer " + System.getenv("PROCESSHIPPO_API_KEY"))
+        .GET()
+        .build();
+HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+client.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable("PROCESSHIPPO_API_KEY"));
+var fields = await client.GetStringAsync("https://processhippo.com/api/v1/order-fields");
+```
+
+</details>
 
 ### Get Order
 
@@ -126,6 +475,104 @@ Returns your shop's configured custom fields (Text, Weblink, Image, Attachment) 
 }
 ```
 
+<details>
+<summary><strong>cURL</strong></summary>
+
+```bash
+curl https://processhippo.com/api/v1/orders/6f1e2c3a-... \
+  -H "Authorization: Bearer $PROCESSHIPPO_API_KEY"
+```
+
+</details>
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+const res = await fetch(`https://processhippo.com/api/v1/orders/${orderId}`, {
+  headers: { Authorization: `Bearer ${process.env.PROCESSHIPPO_API_KEY}` },
+});
+const order = await res.json();
+```
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+order = requests.get(
+    f"https://processhippo.com/api/v1/orders/{order_id}",
+    headers={"Authorization": f"Bearer {os.environ['PROCESSHIPPO_API_KEY']}"},
+).json()
+```
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+uri = URI("https://processhippo.com/api/v1/orders/#{order_id}")
+request = Net::HTTP::Get.new(uri)
+request["Authorization"] = "Bearer #{ENV['PROCESSHIPPO_API_KEY']}"
+response = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+order = JSON.parse(response.body)
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+$ch = curl_init("https://processhippo.com/api/v1/orders/{$orderId}");
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer {$apiKey}"],
+]);
+$order = json_decode(curl_exec($ch), true);
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+req, _ := http.NewRequest("GET", "https://processhippo.com/api/v1/orders/"+orderID, nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("PROCESSHIPPO_API_KEY"))
+resp, _ := http.DefaultClient.Do(req)
+defer resp.Body.Close()
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create("https://processhippo.com/api/v1/orders/" + orderId))
+        .header("Authorization", "Bearer " + System.getenv("PROCESSHIPPO_API_KEY"))
+        .GET()
+        .build();
+HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+client.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable("PROCESSHIPPO_API_KEY"));
+var order = await client.GetStringAsync($"https://processhippo.com/api/v1/orders/{orderId}");
+```
+
+</details>
+
 ### Move Order
 
 `POST /api/v1/orders/:id/move`
@@ -140,11 +587,235 @@ Use `stationId` instead of `stationName` for an exact, case-sensitive match.
 
 Response: `{ "ok": true }`
 
+<details>
+<summary><strong>cURL</strong></summary>
+
+```bash
+curl -X POST https://processhippo.com/api/v1/orders/6f1e2c3a-.../move \
+  -H "Authorization: Bearer $PROCESSHIPPO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "stationName": "Ready" }'
+```
+
+</details>
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+await fetch(`https://processhippo.com/api/v1/orders/${orderId}/move`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.PROCESSHIPPO_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ stationName: "Ready" }),
+});
+```
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+requests.post(
+    f"https://processhippo.com/api/v1/orders/{order_id}/move",
+    headers={"Authorization": f"Bearer {os.environ['PROCESSHIPPO_API_KEY']}"},
+    json={"stationName": "Ready"},
+)
+```
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+uri = URI("https://processhippo.com/api/v1/orders/#{order_id}/move")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer #{ENV['PROCESSHIPPO_API_KEY']}"
+request["Content-Type"] = "application/json"
+request.body = { stationName: "Ready" }.to_json
+Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+$ch = curl_init("https://processhippo.com/api/v1/orders/{$orderId}/move");
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer {$apiKey}", 'Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode(['stationName' => 'Ready']),
+]);
+curl_exec($ch);
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+payload, _ := json.Marshal(map[string]string{"stationName": "Ready"})
+req, _ := http.NewRequest("POST", "https://processhippo.com/api/v1/orders/"+orderID+"/move", bytes.NewReader(payload))
+req.Header.Set("Authorization", "Bearer "+os.Getenv("PROCESSHIPPO_API_KEY"))
+req.Header.Set("Content-Type", "application/json")
+http.DefaultClient.Do(req)
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create("https://processhippo.com/api/v1/orders/" + orderId + "/move"))
+        .header("Authorization", "Bearer " + System.getenv("PROCESSHIPPO_API_KEY"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString("{\"stationName\": \"Ready\"}"))
+        .build();
+client.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+var content = new StringContent("{\"stationName\": \"Ready\"}", Encoding.UTF8, "application/json");
+await client.PostAsync($"https://processhippo.com/api/v1/orders/{orderId}/move", content);
+```
+
+</details>
+
 ### Add Attachment
 
 `POST /api/v1/orders/:id/attachments`
 
 Adds a file or link to an existing order. See [Attachments](#6-attachments) for the request shape.
+
+<details>
+<summary><strong>cURL</strong></summary>
+
+```bash
+curl -X POST https://processhippo.com/api/v1/orders/6f1e2c3a-.../attachments \
+  -H "Authorization: Bearer $PROCESSHIPPO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "kind": "link", "url": "https://files.example.com/proof.pdf", "label": "Proof" }'
+```
+
+</details>
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+await fetch(`https://processhippo.com/api/v1/orders/${orderId}/attachments`, {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.PROCESSHIPPO_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ kind: "link", url: "https://files.example.com/proof.pdf", label: "Proof" }),
+});
+```
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+requests.post(
+    f"https://processhippo.com/api/v1/orders/{order_id}/attachments",
+    headers={"Authorization": f"Bearer {os.environ['PROCESSHIPPO_API_KEY']}"},
+    json={"kind": "link", "url": "https://files.example.com/proof.pdf", "label": "Proof"},
+)
+```
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+uri = URI("https://processhippo.com/api/v1/orders/#{order_id}/attachments")
+request = Net::HTTP::Post.new(uri)
+request["Authorization"] = "Bearer #{ENV['PROCESSHIPPO_API_KEY']}"
+request["Content-Type"] = "application/json"
+request.body = { kind: "link", url: "https://files.example.com/proof.pdf", label: "Proof" }.to_json
+Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(request) }
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+$ch = curl_init("https://processhippo.com/api/v1/orders/{$orderId}/attachments");
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer {$apiKey}", 'Content-Type: application/json'],
+    CURLOPT_POSTFIELDS => json_encode(['kind' => 'link', 'url' => 'https://files.example.com/proof.pdf', 'label' => 'Proof']),
+]);
+curl_exec($ch);
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+payload, _ := json.Marshal(map[string]string{
+	"kind": "link", "url": "https://files.example.com/proof.pdf", "label": "Proof",
+})
+req, _ := http.NewRequest("POST", "https://processhippo.com/api/v1/orders/"+orderID+"/attachments", bytes.NewReader(payload))
+req.Header.Set("Authorization", "Bearer "+os.Getenv("PROCESSHIPPO_API_KEY"))
+req.Header.Set("Content-Type", "application/json")
+http.DefaultClient.Do(req)
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+String json = "{\"kind\": \"link\", \"url\": \"https://files.example.com/proof.pdf\", \"label\": \"Proof\"}";
+HttpRequest request = HttpRequest.newBuilder()
+        .uri(URI.create("https://processhippo.com/api/v1/orders/" + orderId + "/attachments"))
+        .header("Authorization", "Bearer " + System.getenv("PROCESSHIPPO_API_KEY"))
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(json))
+        .build();
+client.send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+var json = "{\"kind\": \"link\", \"url\": \"https://files.example.com/proof.pdf\", \"label\": \"Proof\"}";
+var content = new StringContent(json, Encoding.UTF8, "application/json");
+await client.PostAsync($"https://processhippo.com/api/v1/orders/{orderId}/attachments", content);
+```
+
+</details>
+
+#### Want real tabs instead of this?
+
+The `<details>` pattern above is the practical ceiling for a plain GitHub README. If you want actual clickable tabs with highlighted active state, that requires a rendered site — e.g. a GitHub Pages site built with a docs generator (Docusaurus, Mintlify, VitePress) or a plain HTML page with a few lines of JS. Ask if you'd like one of those scaffolded instead.
 
 ## 5. Custom fields
 
@@ -218,7 +889,7 @@ Configure endpoints under **Settings → Integrations**. ProcessHippo will POST 
 
 ### Verifying webhook signatures
 
-Every webhook request includes an `X-ProcessHippo-Signature` header: an HMAC-SHA256 hex digest of the raw request body, signed with the secret shown when you created the webhook (`whsec_...`). Always verify it before trusting the payload.
+Every webhook request includes an `X-ProcessHippo-Signature` header: an HMAC-SHA256 hex digest of the raw request body, signed with the secret shown when you created the webhook (`whsec_...`). Always verify it against the **raw** bytes of the body — before any JSON parsing — or re-serialization can change whitespace/ordering and break the comparison.
 
 See [`examples/verify-webhook-signature.js`](examples/verify-webhook-signature.js) for the reusable function, and [`examples/webhook-server.js`](examples/webhook-server.js) for a full Express server.
 
@@ -227,6 +898,128 @@ Quick command-line check:
 ```bash
 echo -n "$(cat payload.json)" | openssl dgst -sha256 -hmac "whsec_xxxxxxxx"
 ```
+
+<details>
+<summary><strong>JavaScript (Node.js)</strong></summary>
+
+```javascript
+const crypto = require("crypto");
+
+function isValidSignature(rawBody, signatureHeader, secret) {
+  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const actualBuf = Buffer.from(signatureHeader || "", "utf8");
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Python</strong></summary>
+
+```python
+import hashlib
+import hmac
+
+def is_valid_signature(raw_body: bytes, signature_header: str, secret: str) -> bool:
+    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature_header or "")
+```
+
+</details>
+
+<details>
+<summary><strong>Ruby</strong></summary>
+
+```ruby
+require "openssl"
+
+def valid_signature?(raw_body, signature_header, secret)
+  expected = OpenSSL::HMAC.hexdigest("SHA256", secret, raw_body)
+  secure_compare(expected, signature_header.to_s)
+end
+
+def secure_compare(a, b)
+  return false unless a.bytesize == b.bytesize
+  OpenSSL.fixed_length_secure_compare(a, b)
+end
+```
+
+</details>
+
+<details>
+<summary><strong>PHP</strong></summary>
+
+```php
+function isValidSignature(string $rawBody, ?string $signatureHeader, string $secret): bool
+{
+    $expected = hash_hmac('sha256', $rawBody, $secret);
+    return hash_equals($expected, $signatureHeader ?? '');
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Go</strong></summary>
+
+```go
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+)
+
+func isValidSignature(rawBody []byte, signatureHeader string, secret string) bool {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(rawBody)
+	expected := hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(expected), []byte(signatureHeader))
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Java</strong></summary>
+
+```java
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+boolean isValidSignature(byte[] rawBody, String signatureHeader, String secret) throws Exception {
+    Mac mac = Mac.getInstance("HmacSHA256");
+    mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+    String expected = HexFormat.of().formatHex(mac.doFinal(rawBody));
+    return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signatureHeader.getBytes(StandardCharsets.UTF_8));
+}
+```
+
+</details>
+
+<details>
+<summary><strong>C#</strong></summary>
+
+```csharp
+using System.Security.Cryptography;
+using System.Text;
+
+bool IsValidSignature(byte[] rawBody, string signatureHeader, string secret)
+{
+    using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+    var expected = Convert.ToHexString(hmac.ComputeHash(rawBody)).ToLowerInvariant();
+    var expectedBytes = Encoding.UTF8.GetBytes(expected);
+    var actualBytes = Encoding.UTF8.GetBytes(signatureHeader ?? "");
+    return CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes);
+}
+```
+
+</details>
 
 ### Running the example webhook server
 
